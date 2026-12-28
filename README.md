@@ -118,11 +118,13 @@ To back it up, copy the whole folder or use Export. On Android, the vault is in 
 | | |
 | --- | --- |
 | Encryption | AES-256-GCM with a new random 12-byte IV every time |
-| Key | scrypt from the master password, N=32768, r=8, p=1, 16-byte random salt |
+| Key | scrypt from the master password, N=65536, r=8, p=2, 16-byte random salt |
 | Password check | A known text encrypted with the key. The password is never stored. |
 | Changing the password | New salt and key, and all notes, images and backups are re-encrypted |
 
-An export is a zip file with the same layout as the vault folder. Note titles, text and tags are encrypted. The number of images, their sizes and the time each one was added (part of the file name) are visible.
+The scrypt settings are one of the options recommended in the [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
+
+Note text is compressed before it is encrypted. An export is a zip file with the same layout as the vault folder. Note titles, text and tags are encrypted. The number of images, their sizes and the time each one was added (part of the file name) are visible.
 
 Encryption protects the files on disk, not a device that is already compromised. Notes are readable in memory while the app is unlocked. Both apps lock themselves after 5 minutes of inactivity, or after the time you choose in the settings. By default the Windows app also locks when Windows is locked or goes to sleep. On Android the key can stay in memory longer while the app is in the background, but you have to unlock it again when you return. A setting makes it lock as soon as you leave the app.
 

@@ -41,6 +41,21 @@ function flushSave() {
 // Don't lose the last edit when the window is closed, reloaded or locked.
 window.addEventListener('beforeunload', e => { if (!flushSave()) e.preventDefault(); });
 
+// Password fields
+const passwordFields = [...document.querySelectorAll('input[type="password"]')];
+const showPasswordBoxes = [...document.querySelectorAll('.show-password input')];
+
+function showPasswords(shown) {
+  for (const input of passwordFields) input.type = shown ? 'text' : 'password';
+  for (const box of showPasswordBoxes) box.checked = shown;
+}
+
+/** Empty all password fields and hide what gets typed next. */
+function clearPasswords() {
+  for (const input of passwordFields) input.value = '';
+  showPasswords(false);
+}
+
 // Lock screen
 async function initLockScreen() {
   const tryUnlock = async () => {
@@ -110,6 +125,7 @@ function checkNewPassword(pw, repeated) {
 }
 
 function enterApp() {
+  clearPasswords();
   $('lock-screen').style.display = 'none';
   $('app').style.display = 'flex';
   renderSidebar();
@@ -541,11 +557,11 @@ async function doExport() {
 /** Ask for the password of the chosen export until it fits. Null if cancelled. */
 function askImportPassword() {
   return new Promise(resolve => {
-    $('import-pw').value = '';
+    clearPasswords();
     $('import-error').textContent = '';
     $('import-dialog').style.display = 'flex';
     $('import-pw').focus();
-    const close = result => { $('import-dialog').style.display = 'none'; resolve(result); };
+    const close = result => { $('import-dialog').style.display = 'none'; clearPasswords(); resolve(result); };
     $('import-cancel').onclick = () => close(null);
     $('import-ok').onclick = async () => {
       try {
@@ -668,9 +684,14 @@ async function restoreBackup() {
 // Change password
 function openPwDialog() {
   closeSettings();
-  $('old-pw').value = ''; $('new-pw').value = ''; $('new-pw2').value = '';
+  clearPasswords();
   $('pw-error').textContent = '';
   $('pw-dialog').style.display = 'flex';
+}
+
+function closePwDialog() {
+  $('pw-dialog').style.display = 'none';
+  clearPasswords();
 }
 
 async function doChangePassword() {
@@ -682,7 +703,7 @@ async function doChangePassword() {
     await vault.changePassword($('old-pw').value, newPw, notes);
     imageUrls.clear(); // the cached blobs still hold bytes from the old key
     save(); // in case something changed in the meantime
-    $('pw-dialog').style.display = 'none';
+    closePwDialog();
     toast('Password changed');
   } catch (e) {
     $('pw-error').textContent = e.message === 'Wrong password' ? 'Current password is wrong' : e.message;
@@ -853,8 +874,25 @@ $('restore-backup-btn').addEventListener('click', restoreBackup);
 $('settings-close').addEventListener('click', closeSettings);
 $('settings-dialog').addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
 $('change-pw-btn').addEventListener('click', openPwDialog);
-$('pw-cancel').addEventListener('click', () => { $('pw-dialog').style.display = 'none'; });
+$('pw-cancel').addEventListener('click', closePwDialog);
 $('pw-ok').addEventListener('click', doChangePassword);
+
+for (const box of showPasswordBoxes) {
+  let field = null;
+  box.parentElement.addEventListener('mousedown', () => { field = document.activeElement; });
+  box.addEventListener('change', () => {
+    showPasswords(box.checked);
+    if (field) field.focus(); // so typing can go on
+    field = null;
+  });
+}
+
+// Caps Lock can only be read from a key press or a click.
+for (const type of ['keydown', 'keyup', 'mousedown']) {
+  document.addEventListener(type, e => {
+    document.body.classList.toggle('caps-lock', e.getModifierState('CapsLock'));
+  });
+}
 
 document.addEventListener('keydown', e => {
   if ($('app').style.display === 'none') return; // still on the lock screen

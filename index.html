@@ -13,8 +13,12 @@
     <div class="lock-card">
       <h1>CryptoNotes</h1>
       <p id="lock-subtitle">Unlock your encrypted notes</p>
-      <input type="password" id="master-password" placeholder="Master password" autocomplete="off" />
-      <input type="password" id="master-password2" placeholder="Confirm master password" style="display:none" />
+      <input type="password" id="master-password" placeholder="Master password" autocomplete="off" spellcheck="false" />
+      <input type="password" id="master-password2" placeholder="Confirm master password" autocomplete="off" spellcheck="false" style="display:none" />
+      <div class="password-row">
+        <label class="show-password"><input type="checkbox" />Show password</label>
+        <span class="caps-warning">Caps Lock is on</span>
+      </div>
       <div class="lock-buttons">
         <button id="unlock-btn" class="primary">Unlock</button>
         <button id="create-btn" class="primary" style="display:none">Create vault</button>
@@ -151,9 +155,13 @@
   <div id="pw-dialog" class="dialog-backdrop" style="display:none">
     <div class="dialog-card">
       <h2>Change master password</h2>
-      <input type="password" id="old-pw" placeholder="Current password" />
-      <input type="password" id="new-pw" placeholder="New password, at least 12 characters" />
-      <input type="password" id="new-pw2" placeholder="Confirm new password" />
+      <input type="password" id="old-pw" placeholder="Current password" autocomplete="off" spellcheck="false" />
+      <input type="password" id="new-pw" placeholder="New password, at least 12 characters" autocomplete="off" spellcheck="false" />
+      <input type="password" id="new-pw2" placeholder="Confirm new password" autocomplete="off" spellcheck="false" />
+      <div class="password-row">
+        <label class="show-password"><input type="checkbox" />Show password</label>
+        <span class="caps-warning">Caps Lock is on</span>
+      </div>
       <p id="pw-error" class="error"></p>
       <div class="dialog-buttons">
         <button id="pw-cancel">Cancel</button>
@@ -167,7 +175,11 @@
     <div class="dialog-card">
       <h2>Unlock export</h2>
       <p class="dialog-text">Enter the master password this file was exported with.</p>
-      <input type="password" id="import-pw" placeholder="Password of the export" />
+      <input type="password" id="import-pw" placeholder="Password of the export" autocomplete="off" spellcheck="false" />
+      <div class="password-row">
+        <label class="show-password"><input type="checkbox" />Show password</label>
+        <span class="caps-warning">Caps Lock is on</span>
+      </div>
       <p id="import-error" class="error"></p>
       <div class="dialog-buttons">
         <button id="import-cancel">Cancel</button>

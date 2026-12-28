@@ -48,7 +48,15 @@ const requests = {
       console.error('Could not open the vault: ' + e.message);
       throw new Error('The notes file cannot be read. It is damaged or missing.');
     }
-    key = opened.key;
+    let newKey = null;
+    if (opened.outdated) {
+      try {
+        newKey = await store.changePassword(password, password, opened.data);
+      } catch (e) {
+        console.error('Could not update the encryption: ' + e.message); // tried again on the next unlock
+      }
+    }
+    key = newKey || opened.key;
     // Early versions kept unencrypted images in here.
     store.encryptPlainImages(key, path.join(app.getPath('userData'), 'img'));
     return opened.data.notes || [];
@@ -135,8 +143,7 @@ const requests = {
       const buf = store.readImage(key, image);
       if (buf) images.set(image, store.encryptBytes(key, buf)); else missing++;
     }
-    const salt = Buffer.from(store.readRaw().salt, 'base64');
-    fs.writeFileSync(r.filePath, joplin.packVault(store.sealVault(key, salt, { notes }), images));
+    fs.writeFileSync(r.filePath, joplin.packVault(store.sealWithKey(key, { notes }), images));
     lastFolder = path.dirname(r.filePath);
     return { images: images.size, missing };
   },

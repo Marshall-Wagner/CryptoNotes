@@ -1,21 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The picture of icon.svg, small enough that a round icon doesn't cut it off. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Lock body -->
-    <path
-        android:fillColor="#ffffff"
-        android:pathData="M38,52 h32 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-32 a4,4 0 0 1 -4,-4 v-22 a4,4 0 0 1 4,-4 z" />
-    <!-- Shackle -->
-    <path
-        android:strokeColor="#ffffff"
-        android:strokeWidth="6"
-        android:fillColor="#00000000"
-        android:pathData="M44,52 v-8 a10,10 0 0 1 20,0 v8" />
-    <!-- Keyhole -->
-    <path
-        android:fillColor="#5865f2"
-        android:pathData="M54,62 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 z M52.5,64 h3 v6 h-3 z" />
+    <group
+        android:scaleX="0.285"
+        android:scaleY="0.285"
+        android:translateX="14.955"
+        android:translateY="17.235">
+        <!-- Paper -->
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M72,36h64l46,46v112a14,14 0 0 1 -14,14H72a14,14 0 0 1 -14,-14V50a14,14 0 0 1 14,-14z" />
+        <path
+            android:fillColor="#c3c8ff"
+            android:pathData="M136,36l46,46h-32a14,14 0 0 1 -14,-14z" />
+        <path
+            android:strokeColor="#a3abf7"
+            android:strokeWidth="11"
+            android:strokeLineCap="round"
+            android:pathData="M82,78h32M82,106h40M82,134h22M82,162h16" />
+        <!-- Lock, with a blue edge around it -->
+        <path
+            android:fillColor="#5562e8"
+            android:strokeColor="#5562e8"
+            android:strokeWidth="34"
+            android:pathData="M142,150v-18a26,26 0 0 1 52,0v18" />
+        <path
+            android:fillColor="#4f5be0"
+            android:pathData="M132,138h72a22,22 0 0 1 22,22v50a22,22 0 0 1 -22,22h-72a22,22 0 0 1 -22,-22v-50a22,22 0 0 1 22,-22z" />
+        <path
+            android:strokeColor="#ffdc7a"
+            android:strokeWidth="15"
+            android:pathData="M142,154v-22a26,26 0 0 1 52,0v22" />
+        <path
+            android:fillColor="#ffc93c"
+            android:pathData="M133,148h70a13,13 0 0 1 13,13v48a13,13 0 0 1 -13,13h-70a13,13 0 0 1 -13,-13v-48a13,13 0 0 1 13,-13z" />
+        <path
+            android:fillColor="#39407f"
+            android:pathData="M168,168a10,10 0 0 1 5.5,18.5v15h-11v-15a10,10 0 0 1 5.5,-18.5z" />
+    </group>
 </vector>

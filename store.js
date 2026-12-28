@@ -11,8 +11,10 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
+const zlib = require('zlib');
 
-const SCRYPT_OPTS = { N: 32768, r: 8, p: 1, maxmem: 128 * 1024 * 1024 };
+const SCRYPT = { N: 65536, r: 8, p: 2 }; // takes 64 MB of memory
+const OLD_SCRYPT = { N: 32768, r: 8, p: 1 }; // what older versions use
 const KEYLEN = 32; // AES-256
 const VERIFIER = 'cryptonotes-verifier-v1';
 
@@ -24,9 +26,10 @@ function storePath() {
   return path.join(dataDir(), 'notes.enc.json');
 }
 
-function deriveKey(password, salt) {
+function deriveKey(password, salt, { N, r, p }) {
+  const options = { N, r, p, maxmem: 128 * 1024 * 1024 };
   return new Promise((resolve, reject) => {
-    crypto.scrypt(Buffer.from(password, 'utf8'), salt, KEYLEN, SCRYPT_OPTS, (err, key) => {
+    crypto.scrypt(Buffer.from(password, 'utf8'), salt, KEYLEN, options, (err, key) => {
       if (err) reject(err); else resolve(key);
     });
   });
@@ -69,29 +72,26 @@ function checkVerifier(key, verifierBlob) {
 
 /** Create or overwrite the store. */
 async function createStore(password, data) {
+  fs.mkdirSync(dataDir(), { recursive: true });
   const salt = crypto.randomBytes(16);
-  const key = await deriveKey(password, salt);
-  writeWithKey(key, salt, data);
+  const key = await deriveKey(password, salt, SCRYPT);
+  replaceFile(storePath(), sealVault(key, salt, SCRYPT, data));
 }
 
-/** Encrypt data into vault JSON text (the format of both the vault file and exports). */
-function sealVault(key, salt, data) {
+/**
+ * Compress and encrypt data into vault JSON text (the format of both the vault file and
+ * exports). scrypt has to be what the key was made with, or the password won't open it.
+ */
+function sealVault(key, salt, scrypt, data) {
   return JSON.stringify({
-    version: 1,
+    version: 2, // 1: not compressed
     algo: 'aes-256-gcm',
     kdf: 'scrypt',
-    scryptParams: SCRYPT_OPTS,
+    scryptParams: scrypt,
     salt: Buffer.from(salt).toString('base64'),
     verifier: makeVerifier(key),
-    blob: encryptWithKey(key, data)
+    blob: encryptBytes(key, zlib.gzipSync(JSON.stringify(data))).toString('base64')
   }, null, 2);
-}
-
-/** Write the store using an already-derived key (keeps the salt stable). */
-function writeWithKey(key, salt, data) {
-  const json = sealVault(key, salt, data);
-  fs.mkdirSync(dataDir(), { recursive: true });
-  replaceFile(storePath(), json);
 }
 
 /** Write to a temp file and swap it in, so a crash can't leave half a file. Accepts text or a Buffer. */
@@ -101,11 +101,16 @@ function replaceFile(file, text) {
   fs.renameSync(tmp, file);
 }
 
-/** Re-encrypt the store with the in-memory key (used for autosave). */
-function saveWithKey(key, data) {
+/** Encrypt data with the key of the stored vault, for an export. */
+function sealWithKey(key, data) {
   const raw = readRaw();
   if (!raw || !raw.salt) throw new Error('No vault to save into');
-  writeWithKey(key, Buffer.from(raw.salt, 'base64'), data);
+  return sealVault(key, Buffer.from(raw.salt, 'base64'), raw.scryptParams || OLD_SCRYPT, data);
+}
+
+/** Re-encrypt the store with the in-memory key (used for autosave). */
+function saveWithKey(key, data) {
+  replaceFile(storePath(), sealWithKey(key, data));
 }
 
 /** Read the raw file (for unlock screen). Returns null if no store exists. */
@@ -123,27 +128,29 @@ function readJson(file) {
 
 /** Decrypt parsed vault JSON with a key; returns null if the key doesn't fit. */
 function openRaw(raw, key) {
-  return checkVerifier(key, raw.verifier) ? JSON.parse(decryptWithKey(key, raw.blob)) : null;
+  if (!checkVerifier(key, raw.verifier)) return null;
+  const bytes = decryptBytes(key, Buffer.from(raw.blob, 'base64'));
+  return JSON.parse((raw.version > 1 ? zlib.gunzipSync(bytes) : bytes).toString('utf8'));
 }
 
-/** Decrypt parsed vault JSON (the vault or an export) with its password. Throws on bad password. */
+/**
+ * Decrypt parsed vault JSON (the vault or an export) with its password. Throws on bad password.
+ * Returns { data, key, outdated }. outdated: it was made with older scrypt settings.
+ */
 async function unlockRaw(raw, password) {
-  // maxmem stays ours, so a tampered file can't make scrypt eat all memory;
-  // N/r/p are bounded too, so a tampered file can't make the lock screen slow
-  const params = Object.assign({}, SCRYPT_OPTS, raw.scryptParams || {}, { maxmem: SCRYPT_OPTS.maxmem });
-  if (params.N > 2 * SCRYPT_OPTS.N || params.r > 2 * SCRYPT_OPTS.r || params.p > 2 * SCRYPT_OPTS.p) {
+  const scrypt = raw.scryptParams || OLD_SCRYPT;
+  // so a tampered file can't make the lock screen slow
+  if (scrypt.N > 2 * SCRYPT.N || scrypt.r > 2 * SCRYPT.r || scrypt.p > 2 * SCRYPT.p) {
     throw new Error('The vault file has unusual scrypt parameters');
   }
-  const opts = params;
-  const key = await new Promise((resolve, reject) => {
-    crypto.scrypt(Buffer.from(password, 'utf8'), Buffer.from(raw.salt, 'base64'), KEYLEN, opts, (err, k) => err ? reject(err) : resolve(k));
-  });
+  const key = await deriveKey(password, Buffer.from(raw.salt, 'base64'), scrypt);
   const data = openRaw(raw, key);
   if (!data) throw new Error('Wrong password');
-  return { data, key };
+  const outdated = scrypt.N !== SCRYPT.N || scrypt.r !== SCRYPT.r || scrypt.p !== SCRYPT.p;
+  return { data, key, outdated };
 }
 
-/** Unlock the stored vault; returns { data, key }. Throws on bad password. */
+/** Unlock the stored vault, see unlockRaw(). */
 async function unlock(password) {
   const raw = readRaw();
   if (!raw) throw new Error('No store found');
@@ -321,7 +328,7 @@ async function unlockBackup(password) {
 async function changePassword(oldPassword, newPassword, data) {
   const { key: oldKey } = await unlock(oldPassword);
   const salt = crypto.randomBytes(16);
-  const newKey = await deriveKey(newPassword, salt);
+  const newKey = await deriveKey(newPassword, salt, SCRYPT);
 
   // No awaits from here on, so nothing else can touch the vault in between.
   if (!checkVerifier(oldKey, readRaw().verifier)) throw new Error('The password was already changed');
@@ -335,7 +342,7 @@ async function changePassword(oldPassword, newPassword, data) {
       staged.push(file + '.new');
       replaceFile(file + '.new', encryptBytes(newKey, plain));
     }
-    writeWithKey(newKey, salt, data);
+    replaceFile(storePath(), sealVault(newKey, salt, SCRYPT, data));
   } catch (e) {
     for (const f of staged) { try { fs.unlinkSync(f); } catch (e2) { /* removed on next unlock */ } }
     throw e;
@@ -343,7 +350,7 @@ async function changePassword(oldPassword, newPassword, data) {
   finishImageRekey(newKey);
   for (const b of listBackups()) {
     try {
-      replaceFile(backupPath(b.name), sealVault(newKey, salt, readBackup(oldKey, b.name)));
+      replaceFile(backupPath(b.name), sealVault(newKey, salt, SCRYPT, readBackup(oldKey, b.name)));
     } catch (e) { /* damaged, or in use by another program */ }
   }
   return newKey;
@@ -376,7 +383,7 @@ module.exports = {
   checkVerifier,
   createStore,
   sealVault,
-  writeWithKey,
+  sealWithKey,
   saveWithKey,
   readRaw,
   openRaw,

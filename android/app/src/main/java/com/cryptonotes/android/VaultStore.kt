@@ -4,11 +4,14 @@ import org.bouncycastle.crypto.generators.SCrypt
 import org.bouncycastle.util.encoders.Base64
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 import java.security.SecureRandom
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
@@ -25,9 +28,9 @@ class WrongPasswordException : Exception("Wrong password")
  * Encrypted vault storage, in the same format as the Windows app's store.js:
  *
  *   file JSON : { version, algo:"aes-256-gcm", kdf:"scrypt", scryptParams:{N,r,p}, salt(b64), verifier(b64), blob(b64) }
- *   key       : scrypt(password, salt, N=32768, r=8, p=1, dkLen=32)
+ *   key       : scrypt(password, salt, dkLen=32) with the scryptParams in the file
  *   encrypted : iv[12] || tag[16] || ciphertext   (base64 inside the JSON)
- *   blob      : JSON { notes:[...] }
+ *   blob      : JSON { notes:[...] }, compressed with gzip since version 2
  *
  * Images are separate files, img/<name>.enc, encrypted with the same key. Note
  * bodies refer to them as ![](img/<name>).
@@ -36,7 +39,7 @@ class WrongPasswordException : Exception("Wrong password")
  * (see packVault in joplin.js).
  *
  * [dir] is the app's files directory. Everything here blocks, so call it from a
- * background thread; scrypt alone takes ~0.5-2s.
+ * background thread; scrypt alone can take seconds.
  */
 object VaultStore {
 
@@ -45,17 +48,19 @@ object VaultStore {
     private const val EXPORT_ENTRY = "notes.enc.json"
     private const val VERIFIER_TOKEN = "cryptonotes-verifier-v1"
 
+    /** The settings a key was made with. The password only opens the vault again with the same ones. */
+    data class Scrypt(val n: Int, val r: Int, val p: Int)
+
     // Must match store.js
-    private const val N = 32768
-    private const val R = 8
-    private const val P = 1
+    private val SCRYPT = Scrypt(65536, 8, 2) // takes 64 MB of memory
+    private val OLD_SCRYPT = Scrypt(32768, 8, 1) // what older versions use
     private const val KEY_LEN = 32          // bytes -> AES-256
     private const val IV_LEN = 12
     private const val TAG_LEN = 16
 
     private val random = SecureRandom()
 
-    class Vault(val salt: ByteArray, val key: SecretKey, notes: List<Note> = emptyList()) {
+    class Vault(val salt: ByteArray, val scrypt: Scrypt, val key: SecretKey, notes: List<Note> = emptyList()) {
         // copy-on-write: the UI may change the list while a save runs in the background
         val notes: MutableList<Note> = CopyOnWriteArrayList(notes)
     }
@@ -112,8 +117,8 @@ object VaultStore {
 
     // Crypto primitives
 
-    private fun deriveKey(password: String, salt: ByteArray): SecretKey =
-        SecretKeySpec(SCrypt.generate(password.toByteArray(Charsets.UTF_8), salt, N, R, P, KEY_LEN), "AES")
+    private fun deriveKey(password: String, salt: ByteArray, s: Scrypt): SecretKey =
+        SecretKeySpec(SCrypt.generate(password.toByteArray(Charsets.UTF_8), salt, s.n, s.r, s.p, KEY_LEN), "AES")
 
     private fun gcm(mode: Int, key: SecretKey, iv: ByteArray, input: ByteArray): ByteArray =
         Cipher.getInstance("AES/GCM/NoPadding").run {
@@ -140,33 +145,48 @@ object VaultStore {
     // Vault JSON
 
     private fun seal(vault: Vault): String {
-        fun enc(o: JSONObject) = Base64.toBase64String(encrypt(vault.key, o.toString().toByteArray(Charsets.UTF_8)))
+        val notes = JSONObject().put("notes", JSONArray(vault.notes.map { it.toJson() }))
+        val verifier = JSONObject().put("__v", VERIFIER_TOKEN)
         return JSONObject().apply {
-            put("version", 1)
+            put("version", 2)
             put("algo", "aes-256-gcm")
             put("kdf", "scrypt")
-            put("scryptParams", JSONObject().put("N", N).put("r", R).put("p", P))
+            put("scryptParams", vault.scrypt.run { JSONObject().put("N", n).put("r", r).put("p", p) })
             put("salt", Base64.toBase64String(vault.salt))
-            put("verifier", enc(JSONObject().put("__v", VERIFIER_TOKEN)))
-            put("blob", enc(JSONObject().put("notes", JSONArray(vault.notes.map { it.toJson() }))))
+            put("verifier", Base64.toBase64String(encrypt(vault.key, verifier.toString().toByteArray())))
+            put("blob", Base64.toBase64String(encrypt(vault.key, gzip(notes.toString().toByteArray()))))
         }.toString()
     }
 
-    /** Decrypt vault JSON with the key that [keyFor] derives from its salt. */
-    private fun open(json: String, keyFor: (ByteArray) -> SecretKey): Vault {
+    private fun gzip(bytes: ByteArray): ByteArray =
+        ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(bytes) } }.toByteArray()
+
+    private fun scryptOf(o: JSONObject): Scrypt =
+        o.optJSONObject("scryptParams")?.run { Scrypt(getInt("N"), getInt("r"), getInt("p")) } ?: OLD_SCRYPT
+
+    /** Decrypt vault JSON with its password. */
+    private fun open(json: String, password: String): Vault {
         val o = JSONObject(json)
-        o.optJSONObject("scryptParams")?.let {
-            if (it.optInt("N", N) != N || it.optInt("r", R) != R || it.optInt("p", P) != P)
-                throw IOException("Unsupported key settings")
-        }
         val salt = Base64.decode(o.getString("salt"))
-        val key = keyFor(salt)
+        val scrypt = scryptOf(o)
+        if (scrypt != SCRYPT && scrypt != OLD_SCRYPT) throw IOException("Unsupported key settings")
+        return open(o, salt, scrypt, deriveKey(password, salt, scrypt))
+    }
+
+    /** Decrypt vault JSON with its key. */
+    private fun open(json: String, key: SecretKey): Vault {
+        val o = JSONObject(json)
+        return open(o, Base64.decode(o.getString("salt")), scryptOf(o), key)
+    }
+
+    private fun open(o: JSONObject, salt: ByteArray, scrypt: Scrypt, key: SecretKey): Vault {
         val plain = try {
             decrypt(key, Base64.decode(o.getString("blob")))
         } catch (e: AEADBadTagException) {
             throw WrongPasswordException()
         }
-        return Vault(salt, key, parseNotes(JSONObject(plain.toString(Charsets.UTF_8))))
+        val notes = if (o.optInt("version") > 1) GZIPInputStream(plain.inputStream()).use { it.readBytes() } else plain
+        return Vault(salt, scrypt, key, parseNotes(JSONObject(notes.toString(Charsets.UTF_8))))
     }
 
     private fun parseNotes(data: JSONObject): List<Note> {
@@ -178,17 +198,22 @@ object VaultStore {
 
     fun create(dir: File, password: String): Vault {
         val salt = ByteArray(16).also { random.nextBytes(it) }
-        return Vault(salt, deriveKey(password, salt)).also { save(dir, it) }
+        return Vault(salt, SCRYPT, deriveKey(password, salt, SCRYPT)).also { save(dir, it) }
     }
 
     /** Throws [WrongPasswordException] on a bad password or tampered file. */
-    fun unlock(dir: File, password: String): Vault = unlock(dir) { deriveKey(password, it) }
+    fun unlock(dir: File, password: String): Vault =
+        open(vaultJson(dir), password).also { finishImageRekey(dir, it.key) }
 
     /** Unlock with the key itself. Throws [WrongPasswordException] if it doesn't fit (anymore). */
-    fun unlock(dir: File, key: SecretKey): Vault = unlock(dir) { key }
+    fun unlock(dir: File, key: SecretKey): Vault =
+        open(vaultJson(dir), key).also { finishImageRekey(dir, it.key) }
 
-    private fun unlock(dir: File, keyFor: (ByteArray) -> SecretKey): Vault =
-        open(File(dir, FILE_NAME).readText(), keyFor).also { finishImageRekey(dir, it.key) }
+    private fun vaultJson(dir: File) = File(dir, FILE_NAME).readText()
+
+    /** Give a vault that was made with older scrypt settings a new key. Returns the vault to use from now on. */
+    fun update(dir: File, vault: Vault, password: String): Vault =
+        if (vault.scrypt == SCRYPT) vault else changePassword(dir, vault, password, password)
 
     /** Encrypt & persist the current notes. */
     @Synchronized
@@ -209,7 +234,7 @@ object VaultStore {
     fun changePassword(dir: File, vault: Vault, oldPassword: String, newPassword: String): Vault {
         val oldKey = unlock(dir, oldPassword).key
         val salt = ByteArray(16).also { random.nextBytes(it) }
-        val newVault = Vault(salt, deriveKey(newPassword, salt), vault.notes)
+        val newVault = Vault(salt, SCRYPT, deriveKey(newPassword, salt, SCRYPT), vault.notes)
         if (imageFiles(dir, ".enc.new").isNotEmpty()) throw IOException("Images are still in use")
 
         val staged = mutableListOf<File>()
@@ -312,11 +337,11 @@ object VaultStore {
     }
 
     /** Open an export with its password. Throws [WrongPasswordException]. */
-    fun openExport(file: File, password: String): Vault = open(exportJson(file)) { deriveKey(password, it) }
+    fun openExport(file: File, password: String): Vault = open(exportJson(file), password)
 
     /** Open an export with a key we already have, or null if it needs its own password. */
     fun openExport(file: File, key: SecretKey): Vault? =
-        try { open(exportJson(file)) { key } } catch (e: WrongPasswordException) { null }
+        try { open(exportJson(file), key) } catch (e: WrongPasswordException) { null }
 
     private fun exportJson(file: File): String =
         ZipFile(file).use { it.getInputStream(it.getEntry(EXPORT_ENTRY)).readBytes().toString(Charsets.UTF_8) }

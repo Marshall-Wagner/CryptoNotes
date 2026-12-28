@@ -5,10 +5,12 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
+    <!-- largeHeap: making the key from the password takes 64 MB at once -->
     <application
         android:allowBackup="true"
-        android:icon="@drawable/ic_launcher_fallback"
+        android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
+        android:largeHeap="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.CryptoNotes">
 

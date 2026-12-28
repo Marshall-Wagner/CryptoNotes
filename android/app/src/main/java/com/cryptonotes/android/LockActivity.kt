@@ -22,6 +22,7 @@ class LockActivity : AppCompatActivity() {
     private lateinit var b: ActivityLockBinding
     private val io = Executors.newSingleThreadExecutor()
     private var askFingerprint = false
+    private var keyChanged = false // the vault got a new key while unlocking
 
     private val importPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) doImport(uri)
@@ -74,7 +75,12 @@ class LockActivity : AppCompatActivity() {
     private fun doUnlock() {
         val pw = b.masterPassword.text.toString()
         if (pw.isEmpty()) return showError(getString(R.string.err_empty_password))
-        unlock(R.string.err_wrong_password) { VaultStore.unlock(filesDir, pw) }
+        unlock(R.string.err_wrong_password) {
+            val vault = VaultStore.unlock(filesDir, pw)
+            val updated = try { VaultStore.update(filesDir, vault, pw) } catch (e: Exception) { vault } // tried again next time
+            keyChanged = updated !== vault
+            updated
+        }
     }
 
     private fun unlockWithFingerprint() = Fingerprint(this).unlock { key, message ->
@@ -99,7 +105,13 @@ class LockActivity : AppCompatActivity() {
                 try {
                     Trash.deleteOld(filesDir, vault, Settings(this).trashDays)
                 } catch (e: Exception) { /* tried again next time */ }
-                runOnUiThread { busy(false); enter(vault) }
+                runOnUiThread {
+                    busy(false)
+                    // the fingerprint opens the vault with its key, so it needs the new one
+                    if (keyChanged && supportsFingerprint() && Fingerprint(this).isOn)
+                        Fingerprint(this).turnOn(vault.key) { enter(vault) }
+                    else enter(vault)
+                }
             } catch (e: Exception) {
                 runOnUiThread {
                     busy(false)
@@ -132,7 +144,7 @@ class LockActivity : AppCompatActivity() {
                 runOnUiThread {
                     askExportPassword(file, io) { export ->
                         // same salt and key, so the vault keeps the password it was exported with
-                        val vault = VaultStore.Vault(export.salt, export.key)
+                        val vault = VaultStore.Vault(export.salt, export.scrypt, export.key)
                         VaultStore.importExport(filesDir, vault, file, export)
                         file.delete()
                         runOnUiThread { enter(vault) }
