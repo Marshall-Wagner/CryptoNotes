@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.CryptoNotes" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="colorSurface">@color/bg2</item>
+        <item name="android:textColor">@color/fg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Widget.CryptoNotes.Button" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/bg3</item>
+        <item name="android:textColor">@color/fg</item>
+        <item name="cornerRadius">6dp</item>
+    </style>
+
+    <style name="Widget.CryptoNotes.Button.Primary" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/accent</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="cornerRadius">6dp</item>
+    </style>
+
+    <style name="Widget.CryptoNotes.Input" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/bg3</item>
+        <item name="hintTextColor">@color/fg_dim</item>
+        <item name="android:textColorHint">@color/fg_dim</item>
+    </style>
+</resources>

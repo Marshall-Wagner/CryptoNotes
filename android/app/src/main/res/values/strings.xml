@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CryptoNotes</string>
+
+    <!-- Lock screen -->
+    <string name="lock_title">CryptoNotes</string>
+    <string name="lock_subtitle_unlock">Unlock your encrypted notes</string>
+    <string name="lock_subtitle_idle">Locked after %1$s</string>
+    <string name="lock_subtitle_create">Create a master password to start your encrypted vault. Use at least %1$d characters, for example four random words.</string>
+    <string name="master_password">Master password</string>
+    <string name="confirm_master_password">Confirm master password</string>
+    <string name="unlock">Unlock</string>
+    <string name="create_vault">Create vault</string>
+    <string name="import_vault">Import a vault</string>
+    <string name="use_fingerprint">Use fingerprint</string>
+    <string name="use_password">Use password</string>
+
+    <!-- Main list -->
+    <string name="search_notes">Search notes</string>
+    <string name="new_note">New</string>
+    <string name="import_btn">Import</string>
+    <string name="export_btn">Export</string>
+    <string name="lock_btn">Lock</string>
+
+    <!-- Folders -->
+    <string name="all_notes">All notes</string>
+    <string name="no_folder">No folder</string>
+    <string name="folder_with_count">%1$s (%2$d)</string>
+    <string name="new_folder">New folder</string>
+    <string name="new_folder_item">New folder...</string>
+    <string name="move_to_folder">Move to folder</string>
+    <string name="rename">Rename</string>
+    <string name="rename_folder">Rename folder</string>
+    <string name="delete">Delete</string>
+    <string name="delete_folder">Delete folder</string>
+    <string name="delete_folder_confirm">Delete the folder \"%1$s\"? The notes in it are kept and move to \"No folder\".</string>
+    <string name="folder_hint">Name, or Folder / Subfolder</string>
+    <string name="err_folder_empty">Enter a name.</string>
+    <string name="err_folder_exists">There is already a folder with this name.</string>
+
+    <!-- Trash -->
+    <string name="trash">Trash</string>
+    <string name="moved_to_trash">Moved to the trash</string>
+    <string name="trashed_at">In the trash since %1$s</string>
+    <string name="restore">Restore</string>
+    <string name="delete_for_good">Delete for good</string>
+    <string name="delete_note_confirm">Delete this note for good? This cannot be undone.</string>
+    <string name="empty_trash">Empty trash</string>
+    <string name="empty_trash_confirm">Delete all notes in the trash for good? This cannot be undone.</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="set_lock_after">Lock after</string>
+    <string name="set_lock_on_leave">Lock when leaving the app</string>
+    <string name="set_fingerprint">Unlock with fingerprint</string>
+    <string name="set_hide_screen">Hide notes in screenshots and recent apps</string>
+    <string name="set_trash_days">Delete notes in the trash after</string>
+    <string name="never">Never</string>
+    <string name="one_hour">1 hour of inactivity</string>
+    <plurals name="minutes">
+        <item quantity="one">%1$d minute of inactivity</item>
+        <item quantity="other">%1$d minutes of inactivity</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="fingerprint_turn_on">Turn on fingerprint unlock</string>
+    <string name="err_no_fingerprint">Add a fingerprint in the settings of your phone first.</string>
+    <string name="err_fingerprint_changed">Fingerprint unlock was turned off because the fingerprints or the password changed. Unlock with your password, then turn it on again in the settings.</string>
+
+    <!-- Editor -->
+    <string name="title_hint">Title</string>
+    <string name="body_hint">Write in Markdown</string>
+    <string name="tags_hint">tags, comma, separated</string>
+    <plurals name="load_web_images">
+        <item quantity="one">Load %1$d image from the web</item>
+        <item quantity="other">Load %1$d images from the web</item>
+    </plurals>
+    <string name="created_at">Created %1$s</string>
+    <string name="edited_at">Edited %1$s</string>
+    <string name="mode_edit">Edit</string>
+    <string name="mode_preview">Preview</string>
+    <string name="delete_note">Delete note</string>
+
+    <!-- Errors / toasts -->
+    <string name="err_empty_password">Enter a password first.</string>
+    <string name="err_short_password">Use at least %1$d characters.</string>
+    <string name="err_wrong_password">Wrong password.</string>
+    <string name="err_pw_mismatch">Passwords don\'t match.</string>
+    <string name="err_generic">Something went wrong.</string>
+    <string name="err_import">Import failed. Choose a CryptoNotes or Joplin (.jex) export.</string>
+    <string name="err_export">Export failed.</string>
+    <string name="imported_count">Imported %1$d note(s)</string>
+    <string name="imported_summary">Imported %1$d, updated %2$d note(s)</string>
+    <string name="missing_images">, %1$d image(s) missing</string>
+    <string name="skipped_attachments">, left out %1$d attachment(s)</string>
+    <string name="exported_ok">Exported all notes</string>
+    <string name="err_not_a_vault">That is not a CryptoNotes export (.cryptonotes).</string>
+    <string name="err_save">Saving failed. Your last change is not stored.</string>
+
+    <!-- Dialogs -->
+    <string name="change_password">Change master password</string>
+    <string name="password_changed">Password changed</string>
+    <string name="current_password">Current password</string>
+    <string name="new_password">New password</string>
+    <string name="confirm_new_password">Confirm new password</string>
+    <string name="export_password_title">Unlock export</string>
+    <string name="export_password_text">Enter the master password this file was exported with.</string>
+    <string name="import_action">Import</string>
+    <string name="cancel">Cancel</string>
+    <string name="change">Change</string>
+
+    <!-- Misc -->
+    <string name="back">Back</string>
+    <string name="untitled">Untitled</string>
+    <string name="deriving_key">Checking password...</string>
+    <string name="select_or_create">Select or create a note</string>
+</resources>

@@ -1,0 +1,29 @@
+# Dependencies and builds
+node_modules/
+dist/
+releases/
+build-log.txt
+.asarignore
+
+# Android
+android/.gradle/
+android/.idea/
+android/.kotlin/
+android/build/
+android/app/build/
+android/app/release/
+android/app/debug/
+android/app/src/main/assets/www/
+android/local.properties
+*.apk
+*.aab
+*.idsig
+
+# Signing keys
+*.jks
+*.keystore
+keystore.properties
+
+# Vaults and exports
+*.cryptonotes
+notes.enc.json

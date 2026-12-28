@@ -1,0 +1,53 @@
+{
+  "name": "cryptonotes",
+  "productName": "CryptoNotes",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Markdown notes, encrypted on your own device",
+  "license": "MIT",
+  "author": "Marshall Wagner",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --publish never",
+    "postdist": "node -e \"const f='CryptoNotes '+process.env.npm_package_version+'.exe';fs.mkdirSync('releases',{recursive:true});fs.renameSync('dist/'+f,'releases/'+f)\""
+  },
+  "dependencies": {
+    "adm-zip": "^0.6.1",
+    "dompurify": "^3.5.2",
+    "marked": "^12.0.2"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.cryptonotes.app",
+    "productName": "CryptoNotes",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "vault.js",
+      "renderer.js",
+      "store.js",
+      "settings.js",
+      "joplin.js",
+      "index.html",
+      "styles.css",
+      "icon.ico",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        "portable"
+      ]
+    },
+    "portable": {
+      "artifactName": "CryptoNotes ${version}.exe"
+    }
+  }
+}

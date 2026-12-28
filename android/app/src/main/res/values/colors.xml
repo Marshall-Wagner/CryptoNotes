@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#1e1f22</color>
+    <color name="bg2">#2b2d31</color>
+    <color name="bg3">#313338</color>
+    <color name="fg">#dbdee1</color>
+    <color name="fg_dim">#949ba4</color>
+    <color name="accent">#5865f2</color>
+    <color name="accent_hover">#4752c4</color>
+    <color name="border">#3f4147</color>
+    <color name="danger">#ed4245</color>
+    <color name="white">#ffffff</color>
+</resources>

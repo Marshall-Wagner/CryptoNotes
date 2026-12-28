@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lock / create-vault screen -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/lockTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/lock_title"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/lockSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="20dp"
+            android:gravity="center"
+            android:text="@string/lock_subtitle_unlock"
+            android:textColor="@color/fg_dim"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/masterPassword"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_input"
+            android:hint="@string/master_password"
+            android:inputType="textPassword"
+            android:padding="12dp"
+            android:textColor="@color/fg"
+            android:textColorHint="@color/fg_dim" />
+
+        <EditText
+            android:id="@+id/masterPassword2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_input"
+            android:hint="@string/confirm_master_password"
+            android:inputType="textPassword"
+            android:padding="12dp"
+            android:textColor="@color/fg"
+            android:textColorHint="@color/fg_dim"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/lockError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/danger"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/unlockBtn"
+            style="@style/Widget.CryptoNotes.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/unlock" />
+
+        <Button
+            android:id="@+id/fingerprintBtn"
+            style="@style/Widget.CryptoNotes.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/use_fingerprint"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/createBtn"
+            style="@style/Widget.CryptoNotes.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/create_vault"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/importVaultBtn"
+            style="@style/Widget.CryptoNotes.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/import_vault"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/lockProgress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+</ScrollView>

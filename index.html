@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob: data: http: https:; base-uri 'none'; form-action 'none'" />
+  <title>CryptoNotes</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Lock / setup screen -->
+  <div id="lock-screen">
+    <div class="lock-card">
+      <h1>CryptoNotes</h1>
+      <p id="lock-subtitle">Unlock your encrypted notes</p>
+      <input type="password" id="master-password" placeholder="Master password" autocomplete="off" />
+      <input type="password" id="master-password2" placeholder="Confirm master password" style="display:none" />
+      <div class="lock-buttons">
+        <button id="unlock-btn" class="primary">Unlock</button>
+        <button id="create-btn" class="primary" style="display:none">Create vault</button>
+      </div>
+      <p id="lock-error" class="error"></p>
+      <button id="backup-btn" style="display:none"></button>
+    </div>
+  </div>
+
+  <!-- Main app -->
+  <div id="app" style="display:none">
+    <aside id="sidebar">
+      <div class="sidebar-top">
+        <input type="search" id="search" placeholder="Search notes" />
+        <button id="new-note-btn" title="New note (Ctrl+N)">New</button>
+      </div>
+      <ul id="folder-list"></ul>
+      <div id="folder-actions" style="display:none">
+        <button id="rename-folder-btn">Rename folder</button>
+        <button id="delete-folder-btn">Delete folder</button>
+      </div>
+      <div id="trash-actions" style="display:none">
+        <button id="empty-trash-btn">Empty trash</button>
+      </div>
+      <div id="tag-bar"></div>
+      <ul id="note-list"></ul>
+      <div class="sidebar-bottom">
+        <button id="import-joplin-btn" title="Import a CryptoNotes or Joplin (.jex) export">Import</button>
+        <button id="export-btn" title="Export all notes and images to one encrypted file">Export</button>
+        <button id="settings-btn">Settings</button>
+        <button id="lock-btn" title="Lock now (Ctrl+L)">Lock</button>
+      </div>
+    </aside>
+
+    <main id="editor-pane">
+      <div id="editor-empty">Select or create a note</div>
+      <div id="editor" style="display:none">
+        <input type="text" id="note-title" placeholder="Title" />
+        <div id="note-dates"><span id="note-created"></span><span id="note-edited"></span></div>
+        <div class="editor-toolbar">
+          <div id="ribbon">
+            <button class="fmt-btn" data-fmt="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+            <button class="fmt-btn" data-fmt="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+            <button class="fmt-btn" data-fmt="strikethrough" title="Strikethrough"><s>S</s></button>
+            <span class="fmt-sep"></span>
+            <button class="fmt-btn" data-fmt="h1" title="Heading 1">H1</button>
+            <button class="fmt-btn" data-fmt="h2" title="Heading 2">H2</button>
+            <button class="fmt-btn" data-fmt="h3" title="Heading 3">H3</button>
+            <span class="fmt-sep"></span>
+            <button class="fmt-btn" data-fmt="ul" title="Bulleted list">List</button>
+            <button class="fmt-btn" data-fmt="ol" title="Numbered list">Numbered</button>
+            <button class="fmt-btn" data-fmt="task" title="Checklist">Checklist</button>
+            <button class="fmt-btn" data-fmt="quote" title="Quote">Quote</button>
+            <span class="fmt-sep"></span>
+            <button class="fmt-btn" data-fmt="code" title="Inline code">&lt;/&gt;</button>
+            <button class="fmt-btn" data-fmt="codeblock" title="Code block">{ }</button>
+            <button class="fmt-btn" data-fmt="link" title="Link (Ctrl+K)">Link</button>
+            <button class="fmt-btn" data-fmt="image" title="Insert image from file">Image</button>
+            <button class="fmt-btn" data-fmt="table" title="Table">Table</button>
+            <button class="fmt-btn" data-fmt="hr" title="Horizontal line">Line</button>
+          </div>
+          <div class="mode-bar">
+            <button data-mode="edit" class="mode-btn">Edit</button>
+            <button data-mode="split" class="mode-btn">Split</button>
+            <button data-mode="preview" class="mode-btn">Preview</button>
+            <select id="note-folder" title="Folder"></select>
+            <input type="text" id="note-tags" placeholder="tags, comma, separated" />
+            <button id="delete-note-btn" title="Move to the trash (Ctrl+Shift+Delete)">Delete</button>
+          </div>
+        </div>
+        <div id="trash-bar">
+          <span id="trash-date"></span>
+          <button id="restore-note-btn">Restore</button>
+          <button id="delete-forever-btn">Delete for good</button>
+        </div>
+        <div id="editor-body">
+          <textarea id="note-body" placeholder="Write in Markdown"></textarea>
+          <div id="preview" class="markdown-body"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Settings dialog -->
+  <div id="settings-dialog" class="dialog-backdrop" style="display:none">
+    <div class="dialog-card">
+      <h2>Settings</h2>
+      <label class="setting">
+        <span>Lock after</span>
+        <select data-setting="lockAfter">
+          <option value="1">1 minute of inactivity</option>
+          <option value="2">2 minutes of inactivity</option>
+          <option value="5">5 minutes of inactivity</option>
+          <option value="10">10 minutes of inactivity</option>
+          <option value="15">15 minutes of inactivity</option>
+          <option value="30">30 minutes of inactivity</option>
+          <option value="60">1 hour of inactivity</option>
+          <option value="0">Never</option>
+        </select>
+      </label>
+      <label class="setting">
+        <span>Lock when Windows is locked or goes to sleep</span>
+        <input type="checkbox" data-setting="lockWithWindows" />
+      </label>
+      <label class="setting">
+        <span>Keep running in the tray when closed</span>
+        <input type="checkbox" data-setting="tray" />
+      </label>
+      <label class="setting">
+        <span>Delete notes in the trash after</span>
+        <select data-setting="trashDays">
+          <option value="7">7 days</option>
+          <option value="30">30 days</option>
+          <option value="90">90 days</option>
+          <option value="0">Never</option>
+        </select>
+      </label>
+      <div class="setting">
+        <span>Backups</span>
+        <select id="backup-list"></select>
+        <button id="restore-backup-btn">Restore</button>
+      </div>
+      <div class="setting">
+        <span>Master password</span>
+        <button id="change-pw-btn">Change</button>
+      </div>
+      <div class="dialog-buttons">
+        <button id="settings-close" class="primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change password dialog -->
+  <div id="pw-dialog" class="dialog-backdrop" style="display:none">
+    <div class="dialog-card">
+      <h2>Change master password</h2>
+      <input type="password" id="old-pw" placeholder="Current password" />
+      <input type="password" id="new-pw" placeholder="New password, at least 12 characters" />
+      <input type="password" id="new-pw2" placeholder="Confirm new password" />
+      <p id="pw-error" class="error"></p>
+      <div class="dialog-buttons">
+        <button id="pw-cancel">Cancel</button>
+        <button id="pw-ok" class="primary">Change</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import password dialog -->
+  <div id="import-dialog" class="dialog-backdrop" style="display:none">
+    <div class="dialog-card">
+      <h2>Unlock export</h2>
+      <p class="dialog-text">Enter the master password this file was exported with.</p>
+      <input type="password" id="import-pw" placeholder="Password of the export" />
+      <p id="import-error" class="error"></p>
+      <div class="dialog-buttons">
+        <button id="import-cancel">Cancel</button>
+        <button id="import-ok" class="primary">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Folder name dialog -->
+  <div id="folder-dialog" class="dialog-backdrop" style="display:none">
+    <div class="dialog-card">
+      <h2 id="folder-title"></h2>
+      <input type="text" id="folder-input" placeholder="Name, or Folder / Subfolder" maxlength="100" />
+      <p id="folder-error" class="error"></p>
+      <div class="dialog-buttons">
+        <button id="folder-cancel">Cancel</button>
+        <button id="folder-ok" class="primary">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <script src="node_modules/marked/marked.min.js"></script>
+  <script src="node_modules/dompurify/dist/purify.min.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
