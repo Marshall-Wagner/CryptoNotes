@@ -13,6 +13,7 @@
         android:layout_height="wrap_content"
         android:background="@drawable/bg_input"
         android:hint="@string/folder_hint"
+        android:imeOptions="flagNoPersonalizedLearning"
         android:inputType="textCapSentences"
         android:maxLength="100"
         android:padding="12dp"

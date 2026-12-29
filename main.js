@@ -50,8 +50,9 @@ function createWindow() {
   });
   const contents = win.webContents;
 
-  contents.on('console-message', ({ level, message, lineNumber, sourceId }) => {
-    if (level === 'warning' || level === 'error') log(`[page:${level}] ${sourceId}:${lineNumber} ${message}`);
+  // Only errors in our own code. Other messages can hold addresses from a note, and the log is not encrypted.
+  contents.on('console-message', ({ message, lineNumber, sourceId }) => {
+    if (message.startsWith('Uncaught')) log(`[page] ${sourceId}:${lineNumber} ${message}`);
   });
   contents.on('render-process-gone', (_e, details) => log('RENDERER GONE ' + JSON.stringify(details)));
 

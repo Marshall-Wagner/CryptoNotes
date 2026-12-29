@@ -466,7 +466,14 @@ function setMode(mode) {
 const webImages = new Set();
 
 // Runs on every element of a note before it is on the page.
+const SANITIZE = {
+  SANITIZE_NAMED_PROPS: true, // renames ids, or one in a note could stand in for a part of the app, like a password field
+  FORBID_TAGS: ['style'] // would change the whole app
+};
+
 DOMPurify.addHook('afterSanitizeAttributes', el => {
+  const link = el.tagName === 'A' && el.getAttribute('href');
+  if (link && /^#./.test(link)) el.setAttribute('href', '#user-content-' + link.slice(1)); // as the ids are renamed
   if (el.tagName === 'SOURCE') el.removeAttribute('srcset'); // <picture> uses its <img>
   if (el.tagName !== 'IMG') return;
   const src = (el.getAttribute('src') || '').trim();
@@ -485,7 +492,7 @@ DOMPurify.addHook('afterSanitizeAttributes', el => {
 
 function renderPreview() {
   const preview = $('preview');
-  preview.innerHTML = DOMPurify.sanitize(marked.parse($('note-body').value, { breaks: true }));
+  preview.innerHTML = DOMPurify.sanitize(marked.parse($('note-body').value, { breaks: true }), SANITIZE);
   preview.querySelectorAll('img[data-image]').forEach(showImage);
 
   const blocked = preview.querySelectorAll('img.web-image');

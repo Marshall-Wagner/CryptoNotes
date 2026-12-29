@@ -130,11 +130,15 @@ Encryption protects the files on disk, not a device that is already compromised.
 
 Fingerprint unlock is off until you turn it on, and needs Android 9. It saves the vault key on the phone, encrypted with a key in the Android Keystore that only works after a fingerprint was recognized. Anyone whose fingerprint is set up on the phone can then open the vault. It turns itself off when a fingerprint is added.
 
-The Android app keeps your notes out of screenshots and the recent apps screen. You can turn this off in the settings.
+The Android app keeps your notes out of screenshots and the recent apps screen. You can turn this off in the settings. It also asks the keyboard not to learn from what you type in your notes.
 
 Loading an image from a website tells that site your IP address and that the note was opened. Notes that contain such images show a button instead, and nothing is loaded until you press it.
 
-On Windows, the page that shows the notes runs in Electron's sandbox. It has no access to files, Node.js or the key, and asks the main process for the few things it needs.
+On Windows, the page that shows the notes runs in Electron's sandbox. It has no access to files, Node.js or the key, and asks the main process for the few things it needs. HTML in a note is cleaned before it is shown, so it cannot run scripts or change the app.
+
+The apps do not collect any data. The Windows app keeps a log next to the vault, which is not encrypted. It holds start times, the version and error messages, not the text of notes.
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Known limitations
 

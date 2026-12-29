@@ -10,8 +10,8 @@ android {
         applicationId = "com.cryptonotes.android"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.1.1"
     }
 
     buildTypes {
@@ -46,7 +46,7 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
 
     // scrypt
-    implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
 
     // web images in the preview
     implementation("com.github.bumptech.glide:glide:4.16.0")
