@@ -1,7 +1,9 @@
-const { app, BrowserWindow, shell, ipcMain, dialog, session, Menu, Tray, nativeTheme, powerMonitor } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, session, Menu, Tray, nativeImage, nativeTheme, powerMonitor } = require('electron');
+const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const readline = require('readline');
 const { fileURLToPath } = require('url');
 const vault = require('./vault.js');
 const settings = require('./settings.js');
@@ -12,7 +14,7 @@ const LOG_PATH = path.join(os.homedir(), '.cryptonotes', 'cryptonotes.log');
 function log(line) {
   console.log(line);
   try {
-    fs.mkdirSync(path.dirname(LOG_PATH), { recursive: true });
+    fs.mkdirSync(path.dirname(LOG_PATH), { recursive: true, mode: 0o700 });
     fs.appendFileSync(LOG_PATH, `[${new Date().toISOString()}] ${line}\n`);
   } catch (e) { /* logging must never break the app */ }
 }
@@ -22,9 +24,10 @@ process.on('uncaughtException', e => log('UNCAUGHT ' + (e.stack || e)));
 // Images from the web would otherwise be kept on disk, unencrypted.
 app.commandLine.appendSwitch('disable-http-cache');
 
-nativeTheme.themeSource = 'dark'; // title bar and menus, whatever Windows is set to
+nativeTheme.themeSource = 'dark'; // title bar and menus, whatever the system is set to
 
-const ICON = path.join(__dirname, 'icon.ico');
+const LINUX = process.platform === 'linux';
+const ICON = path.join(__dirname, LINUX ? 'icon.png' : 'icon.ico');
 
 let win;
 let tray = null;
@@ -112,7 +115,7 @@ function updateTray() {
     tray = null;
     return;
   }
-  tray = new Tray(ICON);
+  tray = new Tray(LINUX ? nativeImage.createFromPath(ICON).resize({ width: 64 }) : ICON);
   tray.setToolTip('CryptoNotes');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open CryptoNotes', click: showWindow },
@@ -130,8 +133,18 @@ function lockIfIdle() {
   vault.lock(win, lockAfter);
 }
 
-function lockWithWindows() {
+function lockWithComputer() {
   if (win && settings.get().lockWithWindows) vault.lock(win);
+}
+
+/** Electron doesn't notice a locked screen on Linux. GNOME and KDE report it to systemd, which announces it. */
+function watchLinuxLock() {
+  const monitor = spawn('gdbus', ['monitor', '--system', '--dest', 'org.freedesktop.login1'], { stdio: ['ignore', 'pipe', 'ignore'] });
+  monitor.on('error', e => log('Cannot notice when the screen is locked: ' + e.message));
+  readline.createInterface({ input: monitor.stdout }).on('line', line => {
+    if (line.includes("'LockedHint': <true>")) lockWithComputer();
+  });
+  app.on('will-quit', () => monitor.kill());
 }
 
 /** The page loads its own files, and images from the web only after the user asked for them. */
@@ -187,13 +200,16 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.whenReady().then(() => {
+    // The spell checker would get dictionaries from Google. It may only use what is already on the computer.
+    session.defaultSession.setSpellCheckerDictionaryDownloadURL('file:///none/');
     session.defaultSession.webRequest.onBeforeRequest((request, done) => done({ cancel: !mayLoad(request) }));
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, done) => done(false));
     session.defaultSession.setPermissionCheckHandler(() => false);
     createWindow();
     setInterval(lockIfIdle, 5000);
-    powerMonitor.on('lock-screen', lockWithWindows);
-    powerMonitor.on('suspend', lockWithWindows);
+    powerMonitor.on('lock-screen', lockWithComputer);
+    powerMonitor.on('suspend', lockWithComputer);
+    if (LINUX) watchLinuxLock();
     updateTray();
     settings.onChange(updateTray);
   });

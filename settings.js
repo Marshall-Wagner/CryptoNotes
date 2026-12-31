@@ -7,7 +7,7 @@ const { dataDir, replaceFile } = require('./store.js');
 // The values each one can have, starting with the default.
 const CHOICES = {
   lockAfter: [5, 1, 2, 10, 15, 30, 60, 0], // minutes without use, 0: never
-  lockWithWindows: [true, false], // also lock when Windows is locked or goes to sleep
+  lockWithWindows: [true, false], // also lock when the computer is locked or goes to sleep
   tray: [true, false], // keep running in the tray when the window is closed
   trashDays: [30, 7, 90, 0] // until a note in the trash is deleted, 0: never
 };

@@ -749,7 +749,7 @@ const insertImageDialog = () => embedImage(vault.pickImage);
 let imageOnlyPaste = false;
 
 // Handles every image paste: screenshots, browser "Copy image", and image
-// files copied in Explorer. Other content falls through to the normal paste.
+// files copied in the file manager. Other content falls through to the normal paste.
 $('note-body').addEventListener('paste', async e => {
   const imageOnly = imageOnlyPaste;
   imageOnlyPaste = false;

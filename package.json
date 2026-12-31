@@ -1,16 +1,20 @@
 {
   "name": "cryptonotes",
   "productName": "CryptoNotes",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "description": "Markdown notes, encrypted on your own device",
   "license": "MIT",
   "author": "Marshall Wagner",
+  "homepage": "https://github.com/Marshall-Wagner/CryptoNotes",
+  "desktopName": "cryptonotes.desktop",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win portable --publish never",
-    "postdist": "node -e \"const f='CryptoNotes '+process.env.npm_package_version+'.exe';fs.mkdirSync('releases',{recursive:true});fs.renameSync('dist/'+f,'releases/'+f)\""
+    "postdist": "node -e \"const f='CryptoNotes '+process.env.npm_package_version+'.exe';fs.mkdirSync('releases',{recursive:true});fs.renameSync('dist/'+f,'releases/'+f)\"",
+    "dist:linux": "electron-builder --linux deb --publish never",
+    "postdist:linux": "node -e \"const f='CryptoNotes-'+process.env.npm_package_version+'.deb';fs.mkdirSync('releases',{recursive:true});fs.renameSync('dist/'+f,'releases/'+f)\""
   },
   "dependencies": {
     "adm-zip": "^0.6.1",
@@ -44,6 +48,7 @@
       "index.html",
       "styles.css",
       "icon.ico",
+      "icon.png",
       "node_modules/**/*"
     ],
     "electronFuses": {
@@ -61,6 +66,20 @@
     },
     "portable": {
       "artifactName": "CryptoNotes ${version}.exe"
+    },
+    "linux": {
+      "icon": "icon.png",
+      "category": "Office",
+      "maintainer": "Marshall Wagner <280161631+Marshall-Wagner@users.noreply.github.com>",
+      "artifactName": "CryptoNotes-${version}.${ext}",
+      "target": [
+        "deb"
+      ]
+    },
+    "deb": {
+      "fpm": [
+        "--depends=libglib2.0-bin"
+      ]
     }
   }
 }

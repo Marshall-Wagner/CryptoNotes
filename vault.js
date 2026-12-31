@@ -133,7 +133,8 @@ const requests = {
     const r = await dialog.showSaveDialog(win, {
       title: 'Export all notes to one encrypted file',
       defaultPath: lastFolder ? path.join(lastFolder, name) : name,
-      filters: [{ name: 'CryptoNotes encrypted export', extensions: ['cryptonotes'] }]
+      filters: [{ name: 'CryptoNotes encrypted export', extensions: ['cryptonotes'] }],
+      properties: ['showOverwriteConfirmation'] // Linux doesn't ask otherwise
     });
     if (r.canceled || !r.filePath) return null;
     requireKey(); // it can be locked while the dialog is open

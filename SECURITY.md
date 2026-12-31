@@ -10,7 +10,7 @@ Please report security problems privately: open the **Security** tab of this rep
 
 It helps to know:
 
-- the version, and whether it is the Windows or the Android app
+- the version, and whether it is the Windows, Linux or Android app
 - what happens, and the steps to see it
 
 Do not send your own vault, an export with real notes, or your password. Make a new vault for testing instead.

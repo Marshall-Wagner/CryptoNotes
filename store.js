@@ -72,7 +72,7 @@ function checkVerifier(key, verifierBlob) {
 
 /** Create or overwrite the store. */
 async function createStore(password, data) {
-  fs.mkdirSync(dataDir(), { recursive: true });
+  fs.mkdirSync(dataDir(), { recursive: true, mode: 0o700 }); // on Linux, closed to other users
   const salt = crypto.randomBytes(16);
   const key = await deriveKey(password, salt, SCRYPT);
   replaceFile(storePath(), sealVault(key, salt, SCRYPT, data));
